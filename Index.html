@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FastDrop 2.0 AG – Sanierungs-Simulation | Wirtschaftsethik</title>
+    <!-- Tailwind CSS für modernes, responsives Design -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        /* Sanfte Übergänge für Fortschrittsbalken und Karten */
+        .metric-bar {
+            transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.4s ease;
+        }
+        .fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Pulsierender Hotspot für die App-Röntgenbrille */
+        @keyframes pulseRing {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { transform: scale(1.05); box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+        .hotspot-pulse {
+            animation: pulseRing 2s infinite;
+        }
+        /* Custom Range Slider */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 24px;
+            width: 24px;
+            border-radius: 50%;
+            background: #0f172a;
+            border: 3px solid #10b981;
+            cursor: pointer;
+            margin-top: -8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 8px;
+            cursor: pointer;
+            background: #cbd5e1;
+            border-radius: 999px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+
+    <!-- Top Header & Live-Kennzahlen Dashboard -->
+    <header class="sticky top-0 z-40 bg-slate-900 text-white shadow-lg border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                <!-- Markenlogo & Rolle -->
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-md">
+                            <!-- Inline SVG Drohnen/Liefer-Icon -->
+                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="font-extrabold tracking-tight text-lg">FastDrop <span class="text-emerald-400">2.0 AG</span></span>
+                                <span class="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">Sanierungs-Mandat</span>
+                            </div>
+                            <p class="text-xs text-slate-400">Wirtschaftsethik-Simulation · Jahrgangsstufe 10</p>
+                        </div>
+                    </div>
+                    <button onclick="toggleLexikonModal()" class="lg:hidden px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-emerald-300 border border-slate-700 transition">
+                        📚 Theorie-Lexikon
+                    </button>
+                </div>
+
+                <!-- 4 Live-Kennzahlen (KPIs) -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 flex-1 lg:max-w-3xl">
+                    <!-- 1. Liquidität -->
+                    <div class="bg-slate-800/90 rounded-xl p-2.5 border border-slate-700/80">
+                        <div class="flex justify-between items-center text-xs mb-1">
+                            <span class="text-amber-300 font-semibold flex items-center gap-1">💰 Liquidität</span>
+                            <span id="val-liq" class="font-bold text-white">45 %</span>
+                        </div>
+                        <div class="w-full bg-slate-700 rounded-full h-2 overflow-hidden">
+                            <div id="bar-liq" class="metric-bar bg-amber-400 h-2 rounded-full" style="width: 45%"></div>
+                        </div>
+                    </div>
+
+                    <!-- 2. Kurier-Wohl & Gerechtigkeit -->
+                    <div class="bg-slate-800/90 rounded-xl p-2.5 border border-slate-700/80">
+                        <div class="flex justify-between items-center text-xs mb-1">
+                            <span class="text-emerald-300 font-semibold flex items-center gap-1">🚴 Kurier-Wohl</span>
+                            <span id="val-kurier" class="font-bold text-white">15 %</span>
+                        </div>
+                        <div class="w-full bg-slate-700 rounded-full h-2 overflow-hidden">
+                            <div id="bar-kurier" class="metric-bar bg-rose-500 h-2 rounded-full" style="width: 15%"></div>
+                        </div>
+                    </div>
+
+                    <!-- 3. Kunden- & Marktvertrauen -->
+                    <div class="bg-slate-800/90 rounded-xl p-2.5 border border-slate-700/80">
+                        <div class="flex justify-between items-center text-xs mb-1">
+                            <span class="text-sky-300 font-semibold flex items-center gap-1">🤝 Vertrauen</span>
+                            <span id="val-markt" class="font-bold text-white">15 %</span>
+                        </div>
+                        <div class="w-full bg-slate-700 rounded-full h-2 overflow-hidden">
+                            <div id="bar-markt" class="metric-bar bg-rose-500 h-2 rounded-full" style="width: 15%"></div>
+                        </div>
+                    </div>
+
+                    <!-- 4. Nachhaltigkeit & Gemeinwohl -->
+                    <div class="bg-slate-800/90 rounded-xl p-2.5 border border-slate-700/80">
+                        <div class="flex justify-between items-center text-xs mb-1">
+                            <span class="text-teal-300 font-semibold flex items-center gap-1">🌱 Gemeinwohl</span>
+                            <span id="val-umwelt" class="font-bold text-white">20 %</span>
+                        </div>
+                        <div class="w-full bg-slate-700 rounded-full h-2 overflow-hidden">
+                            <div id="bar-umwelt" class="metric-bar bg-amber-500 h-2 rounded-full" style="width: 20%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Theorie-Nachschlagewerk Button (Desktop) -->
+                <div class="hidden lg:flex items-center gap-2">
+                    <button onclick="toggleLexikonModal()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-emerald-300 border border-slate-700 transition flex items-center gap-1.5 shadow-sm">
+                        <span>📚</span> Theorie-Lexikon
+                    </button>
+                    <button onclick="resetSimulation()" title="Simulation neu starten" class="p-2 rounded-xl bg-slate-800 hover:bg-rose-900/50 text-slate-400 hover:text-rose-300 border border-slate-700 transition">
+                        ↺
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Etappen-Navigation (4 Doppelstunden) -->
+        <nav class="bg-slate-800 border-t border-slate-700/80">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex overflow-x-auto no-scrollbar py-2 gap-2">
+                    <button onclick="switchStage(1)" id="tab-1" class="stage-tab flex-shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 bg-emerald-600 text-white shadow">
+                        <span class="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-xs">1</span>
+                        Aufstieg & Kollaps (Smith & Marx)
+                    </button>
+                    <button onclick="switchStage(2)" id="tab-2" class="stage-tab flex-shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 bg-slate-700/60 text-slate-300 hover:bg-slate-700">
+                        <span class="w-5 h-5 rounded-full bg-white/10 flex items-center justify-center text-xs">2</span>
+                        Ultimatum-Experiment (Fairness)
+                    </button>
+                    <button onclick="switchStage(3)" id="tab-3" class="stage-tab flex-shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 bg-slate-700/60 text-slate-300 hover:bg-slate-700">
+                        <span class="w-5 h-5 rounded-full bg-white/10 flex items-center justify-center text-xs">3</span>
+                        CSR-Konfigurator (FastDrop 2.0)
+                    </button>
+                    <button onclick="switchStage(4)" id="tab-4" class="stage-tab flex-shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 bg-slate-700/60 text-slate-300 hover:bg-slate-700">
+                        <span class="w-5 h-5 rounded-full bg-white/10 flex items-center justify-center text-xs">4</span>
+                        Dilemma-Arena & Zertifikat
+                    </button>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <!-- Warnbanner bei kritischer Liquidität oder Ethik-Krise -->
+    <div id="crisis-banner" class="hidden bg-rose-600 text-white px-4 py-2.5 text-center text-xs sm:text-sm font-semibold shadow-md">
+        ⚠️ Warnung: Ihre Liquidität ist kritisch gesunken! Achten Sie auf ein Gleichgewicht zwischen wirtschaftlicher Tragfähigkeit und ethischer Verantwortung.
+    </div>
+
+    <!-- Hauptbereich -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- ===================================================================== -->
+        <!-- ETAPPE 1: RÜCKBLICK – AUFSTIEG & KOLLAPS (SMITH, MARX & MORRISON)     -->
+        <!-- ===================================================================== -->
+        <section id="stage-1" class="stage-content fade-in space-y-6">
+            <!-- Szenario-Briefing -->
+            <div class="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-5 mb-6">
+                    <div>
+                        <span class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold uppercase tracking-wider mb-2">Etappe 1 · Lagebericht des Insolvenzverwalters</span>
+                        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Willkommen im Krisenvorstand der FastDrop AG!</h1>
+                    </div>
+                    <div class="bg-slate-900 text-white px-4 py-3 rounded-xl text-xs sm:text-sm max-w-xs">
+                        <div class="text-rose-400 font-bold mb-0.5">📉 Aktueller Status: Insolvenz</div>
+                        <p class="text-slate-300">Aktienkurs: <span class="text-rose-400 font-bold">-99 %</span> · Ex-CEO Jan M. per Haftbefehl gesucht.</p>
+                    </div>
+                </div>
+
+                <p class="text-slate-700 leading-relaxed mb-6">
+                    Sehr geehrtes Vorstandsmitglied, Sie wurden berufen, um das Münchner Lieferdienst-Start-up <strong>FastDrop AG</strong> nach einem historischen Skandal neu aufzustellen. Bevor Sie den Sanierungsplan entwerfen, müssen Sie die Ursachen von Aufstieg und Fall durchdringen. Untersuchen Sie beide Phasen:
+                </p>
+
+                <!-- Zwei-Spalten-Vergleich: Smith vs. Marx -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Karte 1: Der Aufstieg (Adam Smith) -->
+                    <div class="bg-gradient-to-br from-amber-50 to-orange-50/50 rounded-2xl p-6 border border-amber-200/80 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="px-3 py-1 rounded-lg bg-amber-200/70 text-amber-900 text-xs font-bold">Phase 1: Der Aufstieg</span>
+                                <span class="text-xs font-semibold text-amber-800">Adam Smith (1776)</span>
+                            </div>
+                            <h2 class="text-xl font-bold text-slate-900 mb-2">Die „unsichtbare Hand“ & das Win-Win-Versprechen</h2>
+                            <p class="text-sm text-slate-700 leading-relaxed mb-4">
+                                Nach <strong>Adam Smith</strong> (<em>Der Wohlstand der Nationen</em>) handeln Marktteilnehmer nicht aus Menschenliebe, sondern aus <strong>Eigennutz</strong>. Auf einem freien Markt koordiniert eine „unsichtbare Hand“ Angebot und Nachfrage so, dass unbeabsichtigt das Gemeinwohl entsteht.
+                            </p>
+                            <div class="space-y-2.5 mb-5">
+                                <div class="bg-white/90 p-3 rounded-xl border border-amber-100 text-xs sm:text-sm">
+                                    <strong class="text-slate-900">📱 Kundinnen & Kunden:</strong> Streben nach Bequemlichkeit – erhalten Snacks, Kleidung & Elektronik in 10 Minuten per E-Bike.
+                                </div>
+                                <div class="bg-white/90 p-3 rounded-xl border border-amber-100 text-xs sm:text-sm">
+                                    <strong class="text-slate-900">🚴 Kuriere:</strong> Suchen aus eigenem Interesse einen schnellen, flexiblen Zuverdienst.
+                                </div>
+                                <div class="bg-white/90 p-3 rounded-xl border border-amber-100 text-xs sm:text-sm">
+                                    <strong class="text-slate-900">💼 Gründer & Investoren:</strong> Streben nach Gewinn und pumpen Milliarden in das rasante Wachstum.
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-amber-100/80 rounded-xl p-3.5 text-xs text-amber-950 border border-amber-200">
+                            <strong>💡 Erkenntnis:</strong> Solange Regeln und Fairness gewahrt bleiben, greift der Eigennutz ineinander. Doch bei FastDrop fielen alle moralischen Grenzen.
+                        </div>
+                    </div>
+
+                    <!-- Karte 2: Der Systemkollaps (Karl Marx & App-Röntgenbrille) -->
+                    <div class="bg-slate-900 text-white rounded-2xl p-6 border border-slate-800 shadow-md">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="px-3 py-1 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-bold">Phase 2: Der Systemkollaps</span>
+                            <span class="text-xs font-semibold text-slate-400">Karl Marx & Toni Morrison</span>
+                        </div>
+                        <h2 class="text-xl font-bold text-white mb-2">🔍 Interaktive App-Röntgenbrille</h2>
+                        <p class="text-xs sm:text-sm text-slate-300 mb-4">
+                            Klicken Sie auf die <strong>4 rot pulsierenden Hotspots</strong> auf dem alten FastDrop-Smartphone, um die verborgenen Mechanismen hinter der glitzernden Oberfläche aufzudecken:
+                        </p>
+
+                        <!-- Smartphone Mockup + Hotspot-Erklärung -->
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+                            <!-- Handy Mockup -->
+                            <div class="sm:col-span-5 bg-slate-800 rounded-3xl p-3 border-2 border-slate-700 shadow-inner relative mx-auto w-full max-w-[210px]">
+                                <div class="w-12 h-1 bg-slate-600 rounded-full mx-auto mb-2"></div>
+                                <div class="bg-gradient-to-b from-sky-500 to-blue-700 rounded-2xl p-3 text-white space-y-2.5 relative overflow-hidden">
+                                    <div class="flex justify-between items-center text-[10px] opacity-80">
+                                        <span>9:41 München</span>
+                                        <span>⚡ 5G</span>
+                                    </div>
+                                    <div class="bg-white/15 backdrop-blur rounded-xl p-2 relative">
+                                        <div class="text-xs font-extrabold">🚀 10-Minuten-Magic!</div>
+                                        <div class="text-[10px] text-sky-100">Sushi & Designer-Shirt wie von Geisterhand.</div>
+                                        <button onclick="inspectHotspot(1)" id="hs-btn-1" class="hotspot-pulse absolute -top-1 -right-1 w-6 h-6 rounded-full bg-rose-500 text-white text-xs font-bold flex items-center justify-center border-2 border-white cursor-pointer">1</button>
+                                    </div>
+                                    <div class="bg-white/15 backdrop-blur rounded-xl p-2 relative">
+                                        <div class="text-[11px] font-bold">🚴 Live-GPS & Timer: 08:12</div>
+                                        <div class="text-[10px] text-sky-100">Kurier #402 · Pausenabzug aktiv</div>
+                                        <button onclick="inspectHotspot(2)" id="hs-btn-2" class="hotspot-pulse absolute -top-1 -right-1 w-6 h-6 rounded-full bg-rose-500 text-white text-xs font-bold flex items-center justify-center border-2 border-white cursor-pointer">2</button>
+                                    </div>
+                                    <div class="bg-white/15 backdrop-blur rounded-xl p-2 relative">
+                                        <div class="text-[11px] font-bold">📈 FastDrop Aktie: +420%</div>
+                                        <div class="text-[10px] text-sky-100">Rekordgewinne durch CEO Jan M.</div>
+                                        <button onclick="inspectHotspot(3)" id="hs-btn-3" class="hotspot-pulse absolute -top-1 -right-1 w-6 h-6 rounded-full bg-rose-500 text-white text-xs font-bold flex items-center justify-center border-2 border-white cursor-pointer">3</button>
+                                    </div>
+                                    <div class="bg-white/15 backdrop-blur rounded-xl p-2 relative">
+                                        <div class="text-[11px] font-bold">🛍️ 1-Klick-Konsum</div>
+                                        <div class="text-[10px] text-sky-100">Alles sofort kaufen!</div>
+                                        <button onclick="inspectHotspot(4)" id="hs-btn-4" class="hotspot-pulse absolute -top-1 -right-1 w-6 h-6 rounded-full bg-rose-500 text-white text-xs font-bold flex items-center justify-center border-2 border-white cursor-pointer">4</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Hotspot-Analyse-Panel -->
+                            <div class="sm:col-span-7 bg-slate-800/90 rounded-2xl p-4 border border-slate-700 min-h-[235px] flex flex-col justify-between">
+                                <div id="hotspot-display">
+                                    <span class="text-xs font-bold text-rose-400 uppercase tracking-wider">Röntgen-Analyse bereit</span>
+                                    <h3 class="text-base font-bold text-white mt-1">Wählen Sie einen Hotspot (1–4)</h3>
+                                    <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
+                                        Whistleblower haben interne Daten enthüllt. Klicken Sie auf die Ziffern im Smartphone-Display, um die philosophische Autopsie nach <strong>Karl Marx</strong> und <strong>Toni Morrison</strong> freizuschalten.
+                                    </p>
+                                </div>
+                                <div class="mt-4 pt-3 border-t border-slate-700 flex items-center justify-between text-xs">
+                                    <span class="text-slate-400">Entdeckte Missstände:</span>
+                                    <span id="hotspot-counter" class="font-bold text-emerald-400">0 / 4 analysiert</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kurzer Wissens-Check Etappe 1 -->
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+                <h3 class="text-lg font-bold text-slate-900 mb-2">🧠 Kurz-Check vor Etappe 2: Was unterscheidet Smith und Marx?</h3>
+                <p class="text-sm text-slate-600 mb-4">Wählen Sie die zutreffende wirtschaftsethische Schlussfolgerung für die FastDrop AG:</p>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3" id="quiz-stage1">
+                    <button onclick="answerStage1Quiz(this, false)" class="text-left p-4 rounded-xl border border-slate-200 hover:border-slate-400 transition text-sm">
+                        <strong>A)</strong> Laut Adam Smith braucht der Markt keinerlei Gesetze oder Moral, weil Eigennutz immer automatisch zu gerechten Löhnen führt.
+                    </button>
+                    <button onclick="answerStage1Quiz(this, true)" class="text-left p-4 rounded-xl border border-slate-200 hover:border-slate-400 transition text-sm">
+                        <strong>B)</strong> Während Smith erklärt, wie Eigennutz den Start-up-Boom antreibt, zeigt Marx, wie unreguliertes Gewinnstreben zu Entfremdung und Warenfetischismus kippt.
+                    </button>
+                    <button onclick="answerStage1Quiz(this, false)" class="text-left p-4 rounded-xl border border-slate-200 hover:border-slate-400 transition text-sm">
+                        <strong>C)</strong> Karl Marx befürwortet den Bilanzbetrug von Jan M., da Geldfetischismus die Produktivität der Kuriere steigert.
+                    </button>
+                </div>
+                <div id="quiz-stage1-feedback" class="hidden mt-4 p-3.5 rounded-xl text-sm"></div>
+
+                <div class="mt-6 flex justify-end">
+                    <button onclick="switchStage(2)" class="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition flex items-center gap-2">
+                        Weiter zu Etappe 2: Das Ultimatum-Experiment →
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- ETAPPE 2: DAS ULTIMATUM-EXPERIMENT (SPIELTHEORIE & FAIRNESS)          -->
+        <!-- ===================================================================== -->
+        <section id="stage-2" class="stage-content hidden fade-in space-y-6">
+            <div class="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200">
+                <span class="inline-block px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-bold uppercase tracking-wider mb-2">Etappe 2 · Spieltheorie & Menschenbild</span>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-2">Das Ultimatum-Experiment: Homo Oeconomicus vs. Gerechtigkeit</h1>
+                <p class="text-slate-700 text-sm sm:text-base leading-relaxed mb-6">
+                    Im Rahmen der Restrukturierung soll eine <strong>Erfolgs- und Sanierungsprämie von 1.000 €</strong> zwischen Ihnen als <strong>Vorstand (Spieler A)</strong> und der <strong>Kurier-Vertretung (Spieler B)</strong> aufgeteilt werden. Sie machen ein einmaliges Angebot. Lehnt Spieler B ab, verfallen alle 1.000 €!
+                </p>
+
+                <!-- Auswahl der 4 Szenarien aus dem Arbeitsblatt -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+                    <button onclick="selectUltimatumVariant(0)" id="u-var-0" class="u-var-btn p-3.5 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-left transition">
+                        <div class="text-xs font-bold text-indigo-700">Grundspiel</div>
+                        <div class="text-sm font-bold text-slate-900 mt-0.5">Keine Zusatzinfos</div>
+                        <div class="text-xs text-slate-600 mt-1">Gleiche Ausgangslage für A und B.</div>
+                    </button>
+                    <button onclick="selectUltimatumVariant(1)" id="u-var-1" class="u-var-btn p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-slate-300 text-left transition">
+                        <div class="text-xs font-bold text-rose-600">Variation 1: Notlage</div>
+                        <div class="text-sm font-bold text-slate-900 mt-0.5">B ist hoch verschuldet</div>
+                        <div class="text-xs text-slate-600 mt-1">Kurier B braucht dringend jeden Euro.</div>
+                    </button>
+                    <button onclick="selectUltimatumVariant(2)" id="u-var-2" class="u-var-btn p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-slate-300 text-left transition">
+                        <div class="text-xs font-bold text-amber-600">Variation 2: Leistung</div>
+                        <div class="text-sm font-bold text-slate-900 mt-0.5">A hat allein gearbeitet</div>
+                        <div class="text-xs text-slate-600 mt-1">Vorstand A hat die 1.000 € selbst erwirtschaftet.</div>
+                    </button>
+                    <button onclick="selectUltimatumVariant(3)" id="u-var-3" class="u-var-btn p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-slate-300 text-left transition">
+                        <div class="text-xs font-bold text-purple-600">Variation 3: Konkurrenz</div>
+                        <div class="text-sm font-bold text-slate-900 mt-0.5">Mehrere Kuriere (B, C, D)</div>
+                        <div class="text-xs text-slate-600 mt-1">Einigung mit einem einzigen Kurier genügt.</div>
+                    </button>
+                </div>
+
+                <!-- Interaktiver Aufteilungs-Simulator -->
+                <div class="bg-slate-50 rounded-2xl p-6 border border-slate-200">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+                        <div>
+                            <h2 id="u-scenario-title" class="text-lg font-bold text-slate-900">Grundspiel: Aufteilung der 1.000-€-Prämie</h2>
+                            <p id="u-scenario-desc" class="text-xs sm:text-sm text-slate-600">Bestimmen Sie per Schieberegler, wie viel Sie behalten und wie viel die Kurier-Vertretung erhält.</p>
+                        </div>
+                        <span id="u-played-badge" class="px-3 py-1 rounded-full bg-slate-200 text-slate-700 text-xs font-semibold">Noch nicht gespielt</span>
+                    </div>
+
+                    <!-- Visuelle Balken-Aufteilung -->
+                    <div class="mb-4">
+                        <div class="flex justify-between text-sm font-bold mb-2">
+                            <span class="text-slate-800">Vorstand (Spieler A): <span id="u-share-a" class="text-amber-600">500 €</span></span>
+                            <span class="text-slate-800">Kurier-Vertretung (Spieler B): <span id="u-share-b" class="text-emerald-600">500 €</span></span>
+                        </div>
+                        <div class="w-full h-6 rounded-full overflow-hidden flex shadow-inner bg-slate-200">
+                            <div id="u-bar-a" class="bg-amber-500 h-full transition-all duration-150" style="width: 50%"></div>
+                            <div id="u-bar-b" class="bg-emerald-500 h-full transition-all duration-150" style="width: 50%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Slider -->
+                    <div class="my-6">
+                        <label for="ultimatum-slider" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Angebot an Spieler B anpassen (0 € bis 1.000 €):</label>
+                        <input id="ultimatum-slider" type="range" min="0" max="1000" step="50" value="500" oninput="updateUltimatumSlider(this.value)" class="w-full">
+                        <div class="flex justify-between text-xs text-slate-400 mt-1">
+                            <span>0 € (Reiner Egoismus)</span>
+                            <span>300 € (Empirische Schmerzgrenze)</span>
+                            <span>500 € (50/50 Fairness)</span>
+                            <span>1.000 € (Altruismus)</span>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-4">
+                        <button onclick="submitUltimatumOffer()" class="px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm shadow transition">
+                            🤝 Verbindliches Angebot unterbreiten
+                        </button>
+                        <div class="text-xs text-slate-500">
+                            Gespielte Varianten: <strong id="u-variants-count" class="text-slate-900">0 / 4</strong>
+                        </div>
+                    </div>
+
+                    <!-- Ergebnis-Box der KI-Kuriervertretung -->
+                    <div id="u-result-box" class="hidden mt-6 p-5 rounded-2xl border transition-all"></div>
+                </div>
+
+                <!-- Spieltheoretische Auswertung (Homo Oeconomicus vs. Verhaltensökonomie) -->
+                <div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="p-4 rounded-xl bg-slate-100 border border-slate-200">
+                        <h3 class="text-sm font-bold text-slate-900 mb-1">🤖 Theorie: Der „Homo Oeconomicus“</h3>
+                        <p class="text-xs text-slate-700 leading-relaxed">
+                            Ein rein rationaler Nutzenmaximierer (Spieler B) müsste jedes Angebot &gt; 0 € (selbst 1 €!) annehmen, weil 1 € mehr ist als 0 €. Im alten FastDrop-Vorstand behandelte man Kuriere genau nach dieser Logik – besonders wenn Machtgefälle (Verschuldung) oder Konkurrenz (viele Bewerber) bestanden.
+                        </p>
+                    </div>
+                    <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+                        <h3 class="text-sm font-bold text-emerald-950 mb-1">❤️ Realität: Gerechtigkeitssinn & Reziprozität</h3>
+                        <p class="text-xs text-emerald-900 leading-relaxed">
+                            Empirische Studien (Güth et al., 1982) belegen: Angebote unter <strong>20–30 % (300 €)</strong> werden in ca. 50 % der Fälle abgelehnt („altruistische Bestrafung“). Menschen verzichten auf Geld, um Unfairness zu sanktionieren. Dauerhafter Unternehmenserfolg braucht Vertrauen und Fairness!
+                        </p>
+                    </div>
+                </div>
+
+                <div class="mt-6 flex justify-between items-center">
+                    <button onclick="switchStage(1)" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 text-sm font-medium transition">
+                        ← Zurück zu Etappe 1
+                    </button>
+                    <button onclick="switchStage(3)" class="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition">
+                        Weiter zu Etappe 3: CSR-Sanierungsplan →
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- ETAPPE 3: DER SANIERUNGSPLAN – CSR-KONFIGURATOR (FASTDROP 2.0 AG)     -->
+        <!-- ===================================================================== -->
+        <section id="stage-3" class="stage-content hidden fade-in space-y-6">
+            <!-- Historischer & Praktischer Impuls: Fuggerei & VAUDE -->
+            <div class="bg-gradient-to-r from-emerald-900 to-teal-900 text-white rounded-2xl p-6 shadow-md">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div>
+                        <span class="inline-block px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-xs font-bold uppercase tracking-wider mb-2">Etappe 3 · Vom Shareholder- zum Stakeholder-Ansatz</span>
+                        <h1 class="text-2xl sm:text-3xl font-extrabold">Der Sanierungsplan für die „FastDrop 2.0 AG“</h1>
+                        <p class="text-emerald-100 text-sm mt-1 max-w-3xl">
+                            Gestalten Sie die <strong>4 CSR-Handlungsfelder</strong> (Corporate Social Responsibility). Jede Entscheidung verändert Ihre Kennzahlen und formt den verbindlichen <strong>Ethikkodex</strong> der neuen FastDrop 2.0 AG.
+                        </p>
+                    </div>
+                    <button onclick="toggleInspiration()" class="self-start lg:self-center px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-semibold border border-white/20 transition flex-shrink-0">
+                        🏛️ Vorbilder: Fuggerei & VAUDE anzeigen
+                    </button>
+                </div>
+
+                <!-- Aufklappbare Vorbilder -->
+                <div id="inspiration-panel" class="hidden mt-5 pt-5 border-t border-emerald-700/80 grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                    <div class="bg-white/10 rounded-xl p-4">
+                        <div class="font-bold text-amber-300 mb-1">🏛️ Bayerisches Vorbild: Die Augsburger Fuggerei (1521)</div>
+                        <p class="text-xs text-emerald-50 leading-relaxed">
+                            Bereits 1521 stiftete Jakob Fugger in Augsburg die älteste Sozialsiedlung der Welt (Jahresmiete: 1 Rheinischer Gulden = 0,88 €). Das Prinzip: Unternehmerischer Erfolg darf nicht auf Kosten der Schwächsten gehen, sondern verpflichtet zu sozialer Fürsorge und Hilfe zur Selbsthilfe.
+                        </p>
+                    </div>
+                    <div class="bg-white/10 rounded-xl p-4">
+                        <div class="font-bold text-emerald-300 mb-1">🌿 Praxisbeispiel: Der Outdoor-Ausrüster VAUDE</div>
+                        <p class="text-xs text-emerald-50 leading-relaxed">
+                            Das Familienunternehmen aus Tettnang zeigt moderne CSR: Klimaneutralität, Reparatur-Service gegen Wegwerfkultur, offengelegte Lieferketten (Handlungsfeld Markt), eigenes Kinderhaus für Beschäftigte (Arbeitsplatz) und Bilanzierung nach der Gemeinwohl-Ökonomie.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Konfigurator + Live Ethikkodex -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Linke Spalte: 5 CSR-Regelungsbereiche (7 Spalten) -->
+                <div class="lg:col-span-7 space-y-4">
+
+                    <!-- Bereich 1: Arbeitsplatz (Entlohnung & Zeitdruck) -->
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="px-2.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-xs font-bold">1. Handlungsfeld Arbeitsplatz</span>
+                            <span class="text-xs text-slate-400">Entlohnung & Zeitdruck</span>
+                        </div>
+                        <h3 class="font-bold text-slate-900 mb-3">Wie werden unsere Kuriere bezahlt und gesteuert?</h3>
+                        <div class="space-y-2">
+                            <button onclick="setCsrOption('pay', 'old', this)" class="csr-btn-pay w-full text-left p-3 rounded-xl border border-slate-200 hover:border-slate-400 text-xs sm:text-sm transition">
+                                <strong>Option A (Altes Modell):</strong> Bezahlung pro Lieferung + 10-Minuten-Strafzeit mit automatischer Kündigung per Algorithmus. <span class="text-amber-600 font-semibold">(+Liquidität, --Kurier-Wohl)</span>
+                            </button>
+                            <button onclick="setCsrOption('pay', 'mid', this)" class="csr-btn-pay w-full text-left p-3 rounded-xl border border-slate-200 hover:border-slate-400 text-xs sm:text-sm transition">
+                                <strong>Option B (Kompromiss):</strong> Mindestlohn plus Zeit-Boni bei Lieferungen unter 15 Minuten; manuelle Verwarnung statt Sofort-Sperre.
+                            </button>
+                            <button onclick="setCsrOption('pay', 'csr', this)" class="csr-btn-pay w-full text-left p-3 rounded-xl border border-slate-200 hover:border-emerald-500 text-xs sm:text-sm transition">
+                                <strong>Option C (CSR-Sanierungsplan):</strong> Garantierter, fairer Stundenlohn statt Akkordlohn; vollständige Abschaffung von 10-Minuten-Strafzeiten und algorithmischen Kündigungen.
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Bereich 2: Arbeitsplatz (Mitbestimmung & Datenschutz) -->
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="px-2.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-xs font-bold">2. Handlungsfeld Arbeitsplatz</span>
+                            <span class="text-xs text-slate-400">Mitbestimmung & Datenschutz</span>
+                        </div>
+                        <h3 class="font-bold text-slate-900 mb-3">Wie gestalten wir Überwachung, Pausen und Mitsprache?</h3>
+                        <div class="space-y-2">
+                            <button onclick="setCsrOption('privacy', 'old', this)" class="csr-btn-privacy w-full text-left p-3 rounded-xl border border-slate-200 hover:border-slate-400 text-xs sm:text-sm transition">
+                                <strong>Option A (Altes Modell):</strong> Lückenloses GPS-Tracking auf Schritt und Tritt, Gehaltsabzug bei Toilettenpausen, kein Betriebsrat.
+                            </button>
+                            <button onclick="setCsrOption('privacy', 'mid', this)" class="csr-btn-privacy w-full text-left p-3 rounded-xl border border-slate-200 hover:border-slate-400 text-xs sm:text-sm transition">
+                                <strong>Option B (Kompromiss):</strong> GPS-Ortung nur während aktiver Fahrten, gesetzliche Mindestpausen, regelmäßige Mitarbeiterbefragung.
+                            </button>
+                            <button onclick="setCsrOption('privacy', 'csr', this)" class="csr-btn-privacy w-full text-left p-3 rounded-xl border border-slate-200 hover:border-emerald-500 text-xs sm:text-sm transition">
+                                <strong>Option C (CSR-Sanierungsplan):</strong> Gründung eines Betriebsrats für echte Mitbestimmung, Stopp der Dauerüberwachung, bezahlte Pausen & konsequenter Arbeitsschutz.
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Bereich 3: Markt (Transparenz & Ehrlichkeit) -->
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="px-2.5 py-0.5 rounded-md bg-sky-100 text-sky-800 text-xs font-bold">3. Handlungsfeld Markt</span>
+                            <span class="text-xs text-slate-400">Transparenz & Ehrlichkeit</span>
+                        </div>
+                        <h3 class="font-bold text-slate-900 mb-3">Wie treten wir gegenüber Kundschaft, Investoren und Lieferanten auf?</h3>
+                        <div class="space-y-2">
+                            <button onclick="setCsrOption('market', 'old', this)" class="csr-btn-market w-full text-left p-3 rounded-xl border border-slate-200 hover:border-slate-400 text-xs sm:text-sm transition">
+                                <strong>Option A (Altes Modell):</strong> Aggressive Rabatt-Versprechen in der App, intransparente Zulieferer, geschönte Wachstumszahlen.
+                            </button>
+                            <button onclick="setCsrOption('market', 'mid', this)" class="csr-btn-market w-full text-left p-3 rounded-xl border border-slate-200 hover:border-slate-400 text-xs sm:text-sm transition">
+                                <strong>Option B (Kompromiss):</strong> Gesetzlich vorgeschriebene Finanzprüfungen und korrekte Preisangaben ohne Herkunftsnachweis der Waren.
+                            </button>
+                            <button onclick="setCsrOption('market', 'csr', this)" class="csr-btn-market w-full text-left p-3 rounded-xl border border-slate-200 hover:border-emerald-500 text-xs sm:text-sm transition">
+                                <strong>Option C (CSR-Sanierungsplan):</strong> Ehrliche Kommunikation gegenüber Kundschaft & Investoren, Verbraucherschutz, faire Preise & vollständige Transparenz der Lieferketten (Menschenrechte).
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Bereich 4: Gemeinwesen (Lokale Verantwortung) -->
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-xs font-bold">4. Handlungsfeld Gemeinwesen</span>
+                            <span class="text-xs text-slate-400">Fuggerei-Prinzip in München</span>
+                        </div>
+                        <h3 class="font-bold text-slate-900 mb-3">Welche gesellschaftliche Verantwortung übernimmt FastDrop vor Ort?</h3>
+                        <div class="space-y-2">
+                            <button onclick="setCsrOption('community', 'old', this)" class="csr-btn-community w-full text-left p-3 rounded-xl border border-slate-200 hover:border-slate-400 text-xs sm:text-sm transition">
+                                <strong>Option A (Altes Modell):</strong> Keinerlei soziales Engagement – Gewinne fließen ausschließlich an Anteilseigner (reiner Shareholder-Ansatz).
+                            </button>
+                            <button onclick="setCsrOption('community', 'mid', this)" class="csr-btn-community w-full text-left p-3 rounded-xl border border-slate-200 hover:border-slate-400 text-xs sm:text-sm transition">
+                                <strong>Option B (Kompromiss):</strong> Einmalige werbewirksame Spende zu Weihnachten für gute Presse („Green-/Social-Washing“).
+                            </button>
+                            <button onclick="setCsrOption('community', 'csr', this)" class="csr-btn-community w-full text-left p-3 rounded-xl border border-slate-200 hover:border-emerald-500 text-xs sm:text-sm transition">
+                                <strong>Option C (CSR-Sanierungsplan):</strong> In Anlehnung an die Augsburger Fuggerei fließt ein fester Gewinnanteil dauerhaft in Münchner Sozialinitiativen, Vereine und Nachbarschaftshilfe.
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Bereich 5: Umwelt (Nachhaltige Logistik) -->
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="px-2.5 py-0.5 rounded-md bg-teal-100 text-teal-800 text-xs font-bold">5. Handlungsfeld Umwelt</span>
+                            <span class="text-xs text-slate-400">Ökologie & Ressourcenschutz</span>
+                        </div>
+                        <h3 class="font-bold text-slate-900 mb-3">Wie gestalten wir Fuhrpark und Verpackungen?</h3>
+                        <div class="space-y-2">
+                            <button onclick="setCsrOption('env', 'old', this)" class="csr-btn-env w-full text-left p-3 rounded-xl border border-slate-200 hover:border-slate-400 text-xs sm:text-sm transition">
+                                <strong>Option A (Altes Modell):</strong> Billigste Einweg-Plastikverpackungen und konventioneller Strommix ohne Umweltstandards.
+                            </button>
+                            <button onclick="setCsrOption('env', 'mid', this)" class="csr-btn-env w-full text-left p-3 rounded-xl border border-slate-200 hover:border-slate-400 text-xs sm:text-sm transition">
+                                <strong>Option B (Kompromiss):</strong> Papiertüten statt Plastik und freiwilliger CO₂-Ausgleich gegen Aufpreis an der App-Kasse.
+                            </button>
+                            <button onclick="setCsrOption('env', 'csr', this)" class="csr-btn-env w-full text-left p-3 rounded-xl border border-slate-200 hover:border-emerald-500 text-xs sm:text-sm transition">
+                                <strong>Option C (CSR-Sanierungsplan):</strong> 100 % Ökostrom für die gesamte E-Bike-Flotte, konsequente CO₂-Reduktion und wiederverwendbare Pfandsysteme zur Müllvermeidung.
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Rechte Spalte: Live-Vorschau des Verbindlichen Ethikkodex (5 Spalten) -->
+                <div class="lg:col-span-5">
+                    <div class="sticky top-28 bg-white rounded-2xl p-6 shadow-md border-2 border-emerald-600/30">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                            <div>
+                                <span class="text-xs font-bold text-emerald-700 uppercase tracking-wider">Offizielles Gründungsdokument</span>
+                                <h2 class="text-lg font-extrabold text-slate-900">📜 Ethikkodex der FastDrop 2.0 AG</h2>
+                            </div>
+                            <span id="codex-progress" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold">0 / 5 Regeln</span>
+                        </div>
+
+                        <p class="text-xs text-slate-500 mb-4">
+                            Ihre gewählten Maßnahmen werden hier automatisch in verbindliche Unternehmensgrundsätze übersetzt:
+                        </p>
+
+                        <div id="codex-list" class="space-y-3 text-xs sm:text-sm">
+                            <div id="codex-item-pay" class="p-3 rounded-xl bg-slate-50 border border-dashed border-slate-300 text-slate-400">
+                                1. [Arbeitsplatz – Lohn & Zeit]: Noch keine Regelung gewählt.
+                            </div>
+                            <div id="codex-item-privacy" class="p-3 rounded-xl bg-slate-50 border border-dashed border-slate-300 text-slate-400">
+                                2. [Arbeitsplatz – Mitbestimmung]: Noch keine Regelung gewählt.
+                            </div>
+                            <div id="codex-item-market" class="p-3 rounded-xl bg-slate-50 border border-dashed border-slate-300 text-slate-400">
+                                3. [Markt – Transparenz]: Noch keine Regelung gewählt.
+                            </div>
+                            <div id="codex-item-community" class="p-3 rounded-xl bg-slate-50 border border-dashed border-slate-300 text-slate-400">
+                                4. [Gemeinwesen – Fuggerei-Prinzip]: Noch keine Regelung gewählt.
+                            </div>
+                            <div id="codex-item-env" class="p-3 rounded-xl bg-slate-50 border border-dashed border-slate-300 text-slate-400">
+                                5. [Umwelt – Nachhaltigkeit]: Noch keine Regelung gewählt.
+                            </div>
+                        </div>
+
+                        <div class="mt-6 pt-4 border-t border-slate-100">
+                            <button onclick="switchStage(4)" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow transition">
+                                Ethikkodex prüfen & zur Dilemma-Arena →
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- ETAPPE 4: ETHISCHE ZIELKONFLIKTE (DILEMMA-ARENA) & ABSCHLUSSBERICHT    -->
+        <!-- ===================================================================== -->
+        <section id="stage-4" class="stage-content hidden fade-in space-y-6">
+            <div class="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200">
+                <span class="inline-block px-3 py-1 rounded-full bg-rose-100 text-rose-800 text-xs font-bold uppercase tracking-wider mb-2">Etappe 4 · Härtetest in der Praxis</span>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-2">Ethische Zielkonflikte meistern (Dilemma-Check)</h1>
+                <p class="text-slate-700 text-sm sm:text-base leading-relaxed mb-6">
+                    Ethik in der Wirtschaft bedeutet, Zielkonflikte auszuhalten: Faire Löhne, Arbeitsschutz und Öko-Standards kosten Geld und Zeit. Wie reagieren Sie als Vorstand auf die ersten drei Bewährungsproben der <strong>FastDrop 2.0 AG</strong>?
+                </p>
+
+                <div class="space-y-6">
+                    <!-- Dilemma 1: Schnelligkeit vs. Arbeitsschutz -->
+                    <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200">
+                        <div class="text-xs font-bold text-rose-600 uppercase mb-1">Zielkonflikt 1 · Schnelligkeit vs. Arbeitsschutz</div>
+                        <h3 class="text-base sm:text-lg font-bold text-slate-900 mb-2">
+                            Ein aggressiver Konkurrent („BlitzDrop“) wirbt in München wieder mit „Lieferung in 8 Minuten!“. Ihre Marketing-Abteilung drängt darauf, die 10-Minuten-Garantie wieder einzuführen.
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+                            <button onclick="resolveDilemma(1, 'bad', this)" class="dilemma-1-btn text-left p-4 rounded-xl bg-white border border-slate-200 hover:border-slate-400 text-xs sm:text-sm transition">
+                                <strong>A) Dem Marktdruck nachgeben:</strong> Wir führen das 10-Minuten-Limit wieder ein, um keine ungeduldigen Kunden zu verlieren.
+                            </button>
+                            <button onclick="resolveDilemma(1, 'good', this)" class="dilemma-1-btn text-left p-4 rounded-xl bg-white border border-slate-200 hover:border-emerald-500 text-xs sm:text-sm transition">
+                                <strong>B) Haltung zeigen („Fair-Time-Lieferung“):</strong> Wir kommunizieren offen ein realistisches 30-Minuten-Fenster und erklären, dass wir keine Menschenleben im Straßenverkehr für Snacks gefährden.
+                            </button>
+                        </div>
+                        <div id="dilemma-1-fb" class="hidden mt-3 p-3 rounded-xl text-xs sm:text-sm"></div>
+                    </div>
+
+                    <!-- Dilemma 2: Faire Löhne vs. Liefergebühren -->
+                    <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200">
+                        <div class="text-xs font-bold text-amber-600 uppercase mb-1">Zielkonflikt 2 · Faire Löhne & Ökostrom vs. Preis</div>
+                        <h3 class="text-base sm:text-lg font-bold text-slate-900 mb-2">
+                            Durch garantierte Stundenlöhne und Mehrweg-Pfand steigt die Liefergebühr von 0,99 € auf 4,50 €. Einige Schnäppchenjäger springen ab. Wie sichern Sie die Liquidität?
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+                            <button onclick="resolveDilemma(2, 'bad', this)" class="dilemma-2-btn text-left p-4 rounded-xl bg-white border border-slate-200 hover:border-slate-400 text-xs sm:text-sm transition">
+                                <strong>A) Heimlich an den Löhnen sparen:</strong> Wir senken die Gebühr auf 0,99 € und kürzen im Gegenzug heimlich die Pausenbezahlung der Kuriere.
+                            </button>
+                            <button onclick="resolveDilemma(2, 'good', this)" class="dilemma-2-btn text-left p-4 rounded-xl bg-white border border-slate-200 hover:border-emerald-500 text-xs sm:text-sm transition">
+                                <strong>B) Transparente Preiskalkulation & Bündelung:</strong> Wir zeigen in der App offen, wie viel Euro direkt an den Kurier gehen (Anti-Warenfetischismus), und bieten vergünstigte Sammel-Lieferungen im Viertel an.
+                            </button>
+                        </div>
+                        <div id="dilemma-2-fb" class="hidden mt-3 p-3 rounded-xl text-xs sm:text-sm"></div>
+                    </div>
+
+                    <!-- Dilemma 3: Marx-Check (Überwindung der Entfremdung) -->
+                    <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200">
+                        <div class="text-xs font-bold text-emerald-700 uppercase mb-1">Zielkonflikt 3 · Überwindung der Entfremdung (Karl Marx)</div>
+                        <h3 class="text-base sm:text-lg font-bold text-slate-900 mb-2">
+                            Auf der Betriebsversammlung fragt eine Kurierin: „Früher war ich nur eine biologische Maschine eines Algorithmus. Was ändert sich für uns als Menschen wirklich?“
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+                            <button onclick="resolveDilemma(3, 'bad', this)" class="dilemma-3-btn text-left p-4 rounded-xl bg-white border border-slate-200 hover:border-slate-400 text-xs sm:text-sm transition">
+                                <strong>A) Rein finanzielle Antwort:</strong> „Solange am Monatsende das Geld stimmt, müssen Sie sich nicht mit Unternehmensentscheidungen belasten.“
+                            </button>
+                            <button onclick="resolveDilemma(3, 'good', this)" class="dilemma-3-btn text-left p-4 rounded-xl bg-white border border-slate-200 hover:border-emerald-500 text-xs sm:text-sm transition">
+                                <strong>B) Solidarität & Selbstwirksamkeit stärken:</strong> „Durch den Betriebsrat gestalten Sie Tourenpläne aktiv mit, feste Team-Hubs fördern den Austausch unter Kollegen statt Konkurrenz, und Sie kennen die lokalen Partnerläden persönlich.“
+                            </button>
+                        </div>
+                        <div id="dilemma-3-fb" class="hidden mt-3 p-3 rounded-xl text-xs sm:text-sm"></div>
+                    </div>
+                </div>
+
+                <!-- Button zur Gesamtauswertung -->
+                <div class="mt-8 flex flex-col sm:flex-row justify-between items-center gap-4 pt-6 border-t border-slate-200">
+                    <button onclick="switchStage(3)" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 text-sm font-medium transition">
+                        ← Zurück zum CSR-Konfigurator
+                    </button>
+                    <button onclick="generateFinalReport()" class="px-7 py-3.5 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white font-bold text-sm sm:text-base shadow-lg transition flex items-center gap-2">
+                        🏆 Sanierungs-Abschlussbericht & Zertifikat erstellen
+                    </button>
+                </div>
+            </div>
+
+            <!-- Finales Sanierungs-Zertifikat (wird nach Klick eingeblendet) -->
+            <div id="final-report-card" class="hidden bg-white rounded-3xl p-6 sm:p-10 shadow-xl border-2 border-emerald-500 fade-in">
+                <div class="text-center max-w-2xl mx-auto mb-8">
+                    <span id="final-badge" class="inline-block px-4 py-1.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold uppercase tracking-wider mb-3">
+                        Sanierungs-Abschlusszeugnis
+                    </span>
+                    <h2 id="final-title" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-3">
+                        Bewertung Ihrer Unternehmensführung
+                    </h2>
+                    <p id="final-summary" class="text-sm sm:text-base text-slate-600 leading-relaxed"></p>
+                </div>
+
+                <!-- Kennzahlen-Zusammenfassung -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
+                    <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-center">
+                        <div class="text-xs text-slate-500 font-semibold">💰 Liquidität</div>
+                        <div id="rep-liq" class="text-2xl font-extrabold text-slate-900 mt-1">45 %</div>
+                    </div>
+                    <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-center">
+                        <div class="text-xs text-slate-500 font-semibold">🚴 Kurier-Wohl</div>
+                        <div id="rep-kurier" class="text-2xl font-extrabold text-emerald-600 mt-1">15 %</div>
+                    </div>
+                    <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-center">
+                        <div class="text-xs text-slate-500 font-semibold">🤝 Vertrauen</div>
+                        <div id="rep-markt" class="text-2xl font-extrabold text-sky-600 mt-1">15 %</div>
+                    </div>
+                    <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-center">
+                        <div class="text-xs text-slate-500 font-semibold">🌱 Gemeinwohl</div>
+                        <div id="rep-umwelt" class="text-2xl font-extrabold text-teal-600 mt-1">20 %</div>
+                    </div>
+                </div>
+
+                <!-- Ihr beschlossener Ethikkodex -->
+                <div class="bg-slate-900 text-white rounded-2xl p-6 mb-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                        <h3 class="text-lg font-bold text-emerald-400">📜 Ihr beschlossener Ethikkodex der FastDrop 2.0 AG</h3>
+                        <button onclick="copyCodexToClipboard()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700 transition self-start">
+                            📋 Ethikkodex kopieren
+                        </button>
+                    </div>
+                    <ul id="final-codex-list" class="space-y-2.5 text-xs sm:text-sm text-slate-200"></ul>
+                    <div id="copy-feedback" class="hidden text-xs text-emerald-400 mt-2 font-semibold">✓ Ethikkodex in die Zwischenablage kopiert!</div>
+                </div>
+
+                <!-- Didaktische Synthese für den Unterricht -->
+                <div class="bg-emerald-50/80 rounded-2xl p-5 border border-emerald-200 text-xs sm:text-sm text-slate-800 space-y-2">
+                    <h4 class="font-bold text-emerald-950">🎓 Wirtschaftsethisches Fazit (Lernziel-Check Jahrgangsstufe 10):</h4>
+                    <p>
+                        <strong>1. Vom Shareholder- zum Stakeholder-Ansatz:</strong> Unternehmen tragen nicht nur Verantwortung gegenüber ihren Anteilseignern (Shareholdern), sondern gegenüber allen Anspruchsgruppen (Kurieren, Kundschaft, Lieferanten, Gesellschaft und Umwelt).
+                    </p>
+                    <p>
+                        <strong>2. Korrektur des Menschenbildes:</strong> Der Mensch ist kein reiner <em>Homo Oeconomicus</em>. Wie das Ultimatumspiel zeigt, sind Gerechtigkeitssinn und Vertrauen unverzichtbar, um Entfremdung (Marx) und Systemkrisen zu verhindern.
+                    </p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-2 text-xs text-slate-500">
+            <span>Interaktive Lernumgebung · Wirtschaftsethik (Jahrgangsstufe 10)</span>
+            <span>Themen: Adam Smith · Karl Marx · Toni Morrison · Ultimatumspiel · CSR & Fuggerei</span>
+        </div>
+    </footer>
+
+    <!-- Modal: Theorie-Lexikon zum Nachschlagen -->
+    <div id="lexikon-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 shadow-2xl border border-slate-200">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-3 mb-4">
+                <h2 class="text-xl font-extrabold text-slate-900">📚 Wirtschaftsethik-Lexikon</h2>
+                <button onclick="toggleLexikonModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center font-bold text-slate-600">✕</button>
+            </div>
+            <div class="space-y-4 text-xs sm:text-sm text-slate-700">
+                <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200">
+                    <strong class="text-amber-950 block mb-1">Unsichtbare Hand (Adam Smith, 1776)</strong>
+                    Wenn Marktteilnehmer im Rahmen fairer Regeln ihren eigenen Vorteil verfolgen, koordiniert der Markt Angebot und Nachfrage wie eine „unsichtbare Hand“ und fördert unbeabsichtigt den gesellschaftlichen Wohlstand.
+                </div>
+                <div class="p-3.5 rounded-xl bg-slate-100 border border-slate-200">
+                    <strong class="text-slate-950 block mb-1">Homo Oeconomicus vs. Ultimatumspiel</strong>
+                    Der <em>Homo Oeconomicus</em> ist ein theoretisches Modell eines rein rationalen Nutzenmaximierers ohne Gefühle oder Moral. Das <strong>Ultimatumspiel</strong> widerlegt dieses Bild als alleinige Wahrheit: Menschen lehnen unfaire Angebote (unter 30 %) oft ab, selbst wenn sie dadurch Geld verlieren (Gerechtigkeitssinn / altruistische Bestrafung).
+                </div>
+                <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200">
+                    <strong class="text-rose-950 block mb-1">Entfremdete Arbeit, Waren- & Geldfetischismus (Karl Marx)</strong>
+                    <strong>Entfremdung:</strong> Verlust des Bezugs zum Produkt, zur eigenen Tätigkeit, zum menschlichen Wesen und zu den Mitmenschen (Konkurrenz statt Solidarität).<br>
+                    <strong>Warenfetischismus:</strong> Die glänzende Ware (oder App) verdeckt die harten menschlichen Arbeitsbedingungen dahinter.<br>
+                    <strong>Geldfetischismus:</strong> Geld wird zum Selbstzweck; es entsteht die Illusion, Geld vermehre sich durch Spekulation oder Bilanztricks von selbst.
+                </div>
+                <div class="p-3.5 rounded-xl bg-purple-50 border border-purple-200">
+                    <strong class="text-purple-950 block mb-1">Ökonomisierung (Toni Morrison, 1995)</strong>
+                    Kritik an einer Gesellschaft, die Nachbarn in bloße Konsumenten verwandelt, den Wert des Menschen am Eigentum misst und bereit ist, für ein Produkt einen Menschen zu opfern.
+                </div>
+                <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                    <strong class="text-emerald-950 block mb-1">Corporate Social Responsibility (CSR) & Fuggerei</strong>
+                    Freiwillige gesellschaftliche Verantwortung von Unternehmen über gesetzliche Pflichten hinaus in den vier Handlungsfeldern <strong>Arbeitsplatz, Markt, Gemeinwesen und Umwelt</strong>. Historisches Vorbild: Die 1521 von Jakob Fugger gestiftete Augsburger Fuggerei.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript für Simulationslogik & Interaktivität -->
+    <script>
+        // Zentraler Simulationszustand
+        const state = {
+            metrics: {
+                liq: 45,     // Liquidität / Wirtschaftlichkeit
+                kurier: 15,  // Kurier-Wohl & Gerechtigkeit
+                markt: 15,   // Kunden- & Marktvertrauen
+                umwelt: 20   // Nachhaltigkeit & Gemeinwohl
+            },
+            hotspotsVisited: new Set(),
+            ultimatum: {
+                currentVariant: 0,
+                offerB: 500,
+                playedVariants: new Set(),
+                bonusApplied: new Set()
+            },
+            csr: {
+                pay: null,
+                privacy: null,
+                market: null,
+                community: null,
+                env: null
+            },
+            dilemmas: {
+                1: null,
+                2: null,
+                3: null
+            }
+        };
+
+        // Daten für die 4 Hotspots der App-Röntgenbrille (Etappe 1)
+        const hotspotData = {
+            1: {
+                badge: "Karl Marx · Warenfetischismus",
+                title: "1. Glitzernde App vs. verstecktes Leid",
+                text: "Für Kundinnen und Kunden wirkt das bestellte Sushi oder Designer-Shirt wie ein magisches Ding, das wie von Geisterhand in 10 Minuten erscheint. Die glatte App-Oberfläche blendet die harten Arbeitsbedingungen, den Zeitdruck und die Erschöpfung der Kuriere dahinter völlig aus."
+            },
+            2: {
+                badge: "Karl Marx · 4 Dimensionen der Entfremdung",
+                title: "2. Der Kurier als biologische Maschine",
+                text: "Lückenlose GPS-Überwachung, Abzug von Toilettenpausen und automatische Kündigung per Algorithmus führen zur vierfachen Entfremdung: (1) vom Produkt (Luxusgüter, die man sich selbst nicht leisten kann), (2) von der Tätigkeit (reiner Zwang), (3) von sich selbst (Funktionieren wie eine Maschine) und (4) von den Mitmenschen (Konkurrenz statt Solidarität)."
+            },
+            3: {
+                badge: "Karl Marx · Geldfetischismus",
+                title: "3. Erfundene Milliarden & Bilanzbetrug",
+                text: "CEO Jan M. erfand Scheingewinne in Milliardenhöhe. Im Geldfetischismus verliert Geld seine Rolle als Tauschmittel für reale Güter und wird zum Selbstzweck: Es entsteht die gefährliche Illusion, Geld könne durch Spekulation und Bilanztricks aus sich selbst heraus neues Geld erzeugen."
+            },
+            4: {
+                badge: "Toni Morrison · Ökonomisierung (1995)",
+                title: "4. Menschen für ein Produkt geopfert",
+                text: "Die Literaturnobelpreisträgerin Toni Morrison beschreibt, wie eine rein profitorientierte Logik Nachbarn in bloße Konsumenten verwandelt und einen Typus hervorbringt, der bereit ist, für die schnelle Lieferung eines Produkts (Sneakers, Jacke, Snacks) die Gesundheit eines Menschen zu opfern."
+            }
+        };
+
+        // Daten für das Ultimatumspiel (Etappe 2)
+        const ultimatumVariants = [
+            {
+                title: "Grundspiel: Aufteilung der 1.000-€-Prämie",
+                desc: "Keine Zusatzinformationen: Vorstand (A) und Kurier-Vertretung (B) verhandeln auf Augenhöhe.",
+                minAccept: 300,
+                explainAccept: "Spieler B empfindet das Angebot als fair genug. Reziprozität (Gegenseitigkeit) und Vertrauen werden gestärkt!",
+                explainReject: "Altruistische Bestrafung! Obwohl Spieler B durch die Ablehnung 0 € erhält, bestraft er Ihr als ungerecht empfundenes Angebot. Das Modell des rein rationalen Homo Oeconomicus greift hier zu kurz."
+            },
+            {
+                title: "Variation 1: Notlage (Spieler B ist hoch verschuldet)",
+                desc: "Kurier-Vertreter B steckt in akuter finanzieller Not und braucht dringend Geld.",
+                minAccept: 150,
+                explainAccept: "Aufgrund seiner Notlage musste Spieler B selbst ein niedriges Angebot annehmen. Doch Achtung: Eine solche Ausnutzung von Machtgefällen zerstört langfristig die Motivation und führt zu innerer Kündigung!",
+                explainReject: "Selbst in höchster Not zieht Spieler B die Notbremse, weil die Demütigung durch ein extrem niedriges Angebot unerträglich ist."
+            },
+            {
+                title: "Variation 2: Leistung (Spieler A hat das Geld allein verdient)",
+                desc: "Vorstand A hat die 1.000 € durch eigene harte Arbeit erwirtschaftet und entscheidet über eine freiwillige Beteiligung.",
+                minAccept: 200,
+                explainAccept: "Da Spieler A die Leistung selbst erbracht hat, akzeptiert Spieler B auch einen geringeren Anteil (ab ca. 200 €) als angemessene Anerkennung.",
+                explainReject: "Auch wenn A die Leistung erbracht hat, empfindet B eine fast vollständige Verweigerung als herabwürdigend und lehnt ab."
+            },
+            {
+                title: "Variation 3: Konkurrenz (Mehrere Kuriere B, C, D warten)",
+                desc: "Ihnen stehen mehrere Kuriere (B, C, D) gegenüber; eine Einigung mit einem einzigen genügt.",
+                minAccept: 100,
+                explainAccept: "Durch den Konkurrenzdruck unterbietet ein Kurier den anderen, um nicht leer auszugehen. Genau so drückte die alte FastDrop AG die Löhne – mit fatalen Folgen für Solidarität und Sicherheit.",
+                explainReject: "Selbst unter massivem Konkurrenzdruck lehnt B ein Angebot nahe 0 € aus Selbstachtung ab."
+            }
+        ];
+
+        // CSR-Konfigurationsdaten (Etappe 3)
+        const csrCatalog = {
+            pay: {
+                old: {
+                    label: "1. [Arbeitsplatz – Lohn & Zeit]: Akkordlohn pro Lieferung und automatisierte Kündigung bei Überschreiten der 10-Minuten-Frist.",
+                    delta: { liq: 10, kurier: -15, markt: -5, umwelt: 0 },
+                    isEthical: false
+                },
+                mid: {
+                    label: "1. [Arbeitsplatz – Lohn & Zeit]: Gesetzlicher Mindestlohn plus 15-Minuten-Zeitbonus; manuelle Prüfung vor Sanktionen.",
+                    delta: { liq: 3, kurier: 8, markt: 4, umwelt: 0 },
+                    isEthical: true
+                },
+                csr: {
+                    label: "1. [Arbeitsplatz – Faire Entlohnung & Zeitdruck-Stopp]: Unsere Kuriere erhalten einen garantierten, fairen Stundenlohn statt Bezahlung pro Lieferung; 10-Minuten-Strafzeiten und algorithmische Kündigungen sind abgeschafft.",
+                    delta: { liq: -6, kurier: 22, markt: 10, umwelt: 2 },
+                    isEthical: true
+                }
+            },
+            privacy: {
+                old: {
+                    label: "2. [Arbeitsplatz – Überwachung]: Lückenloses GPS-Tracking aller Bewegungen sowie Gehaltsabzug bei Toilettenpausen.",
+                    delta: { liq: 8, kurier: -18, markt: -8, umwelt: 0 },
+                    isEthical: false
+                },
+                mid: {
+                    label: "2. [Arbeitsplatz – Datenschutz]: GPS-Tracking nur während aktiver Auslieferungen und Einhaltung gesetzlicher Mindestpausen.",
+                    delta: { liq: 2, kurier: 8, markt: 4, umwelt: 0 },
+                    isEthical: true
+                },
+                csr: {
+                    label: "2. [Arbeitsplatz – Mitbestimmung & Datenschutz]: Wir richten einen Betriebsrat ein, beenden die lückenlose GPS-Überwachung und garantieren bezahlte Pausen sowie wirksamen Arbeitsschutz.",
+                    delta: { liq: -4, kurier: 20, markt: 8, umwelt: 0 },
+                    isEthical: true
+                }
+            },
+            market: {
+                old: {
+                    label: "3. [Markt – Kommunikation]: Aggressive Lockangebote und geschönte Wachstumsprognosen ohne Lieferkettenprüfung.",
+                    delta: { liq: 8, kurier: 0, markt: -15, umwelt: -4 },
+                    isEthical: false
+                },
+                mid: {
+                    label: "3. [Markt – Compliance]: Korrekte Preisangaben und gesetzliche Standard-Buchprüfung.",
+                    delta: { liq: 2, kurier: 0, markt: 8, umwelt: 0 },
+                    isEthical: true
+                },
+                csr: {
+                    label: "3. [Markt – Transparenz & Ehrlichkeit]: Wir verpflichten uns zu ehrlicher Kommunikation gegenüber Kundschaft und Investoren, fairen Preisen, Verbraucherschutz und vollständiger Transparenz unserer Lieferketten.",
+                    delta: { liq: -2, kurier: 4, markt: 24, umwelt: 6 },
+                    isEthical: true
+                }
+            },
+            community: {
+                old: {
+                    label: "4. [Gemeinwesen]: Kein gesellschaftliches Engagement – ausschließliche Gewinnorientierung für Anteilseigner.",
+                    delta: { liq: 6, kurier: -2, markt: -5, umwelt: -4 },
+                    isEthical: false
+                },
+                mid: {
+                    label: "4. [Gemeinwesen]: Gelegentliche Einzelspenden für lokale PR-Kampagnen.",
+                    delta: { liq: 1, kurier: 2, markt: 5, umwelt: 4 },
+                    isEthical: true
+                },
+                csr: {
+                    label: "4. [Gemeinwesen – Fuggerei-Prinzip]: Nach dem Vorbild der Augsburger Fuggerei investiert die FastDrop 2.0 AG einen festen Gewinnanteil in Münchner Sozialinitiativen, Vereine und lokales Engagement.",
+                    delta: { liq: -4, kurier: 5, markt: 10, umwelt: 18 },
+                    isEthical: true
+                }
+            },
+            env: {
+                old: {
+                    label: "5. [Umwelt]: Einweg-Plastikverpackungen und konventioneller Strommix ohne Klimaziele.",
+                    delta: { liq: 7, kurier: 0, markt: -6, umwelt: -15 },
+                    isEthical: false
+                },
+                mid: {
+                    label: "5. [Umwelt]: Papiertüten und optionaler CO₂-Ausgleich gegen Kundenaufpreis.",
+                    delta: { liq: 1, kurier: 0, markt: 4, umwelt: 8 },
+                    isEthical: true
+                },
+                csr: {
+                    label: "5. [Umwelt – Nachhaltige Logistik]: Wir betreiben unsere E-Bike-Flotte zu 100 % mit Ökostrom, senken unseren CO₂-Ausstoß und vermeiden Verpackungsmüll durch wiederverwendbare Pfandsysteme.",
+                    delta: { liq: -4, kurier: 2, markt: 8, umwelt: 24 },
+                    isEthical: true
+                }
+            }
+        };
+
+        // Aktualisiert die 4 Kennzahlen-Balken im Header
+        function updateDashboard() {
+            const keys = ['liq', 'kurier', 'markt', 'umwelt'];
+            keys.forEach(k => {
+                // Begrenzung zwischen 5 % und 100 %
+                state.metrics[k] = Math.max(5, Math.min(100, Math.round(state.metrics[k])));
+                const val = state.metrics[k];
+                const valEl = document.getElementById(`val-${k}`);
+                const barEl = document.getElementById(`bar-${k}`);
+                if (valEl && barEl) {
+                    valEl.textContent = `${val} %`;
+                    barEl.style.width = `${val}%`;
+                    // Farbcodierung je nach Wert
+                    barEl.classList.remove('bg-rose-500', 'bg-amber-400', 'bg-amber-500', 'bg-emerald-500');
+                    if (val < 25) {
+                        barEl.classList.add('bg-rose-500');
+                    } else if (val < 55) {
+                        barEl.classList.add('bg-amber-400');
+                    } else {
+                        barEl.classList.add('bg-emerald-500');
+                    }
+                }
+            });
+
+            // Warnbanner prüfen
+            const banner = document.getElementById('crisis-banner');
+            if (state.metrics.liq < 20) {
+                banner.classList.remove('hidden');
+            } else {
+                banner.classList.add('hidden');
+            }
+        }
+
+        // Etappen-Wechsel
+        function switchStage(stageNum) {
+            document.querySelectorAll('.stage-content').forEach(el => el.classList.add('hidden'));
+            const target = document.getElementById(`stage-${stageNum}`);
+            if (target) {
+                target.classList.remove('hidden');
+            }
+
+            // Tab-Styling aktualisieren
+            document.querySelectorAll('.stage-tab').forEach((btn, idx) => {
+                if (idx + 1 === stageNum) {
+                    btn.classList.remove('bg-slate-700/60', 'text-slate-300', 'hover:bg-slate-700');
+                    btn.classList.add('bg-emerald-600', 'text-white', 'shadow');
+                } else {
+                    btn.classList.add('bg-slate-700/60', 'text-slate-300', 'hover:bg-slate-700');
+                    btn.classList.remove('bg-emerald-600', 'text-white', 'shadow');
+                }
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Etappe 1: Hotspot-Analyse im Smartphone
+        function inspectHotspot(id) {
+            const data = hotspotData[id];
+            if (!data) return;
+
+            state.hotspotsVisited.add(id);
+            const btn = document.getElementById(`hs-btn-${id}`);
+            if (btn) {
+                btn.classList.remove('hotspot-pulse', 'bg-rose-500');
+                btn.classList.add('bg-emerald-500');
+            }
+
+            const display = document.getElementById('hotspot-display');
+            display.innerHTML = `
+                <span class="inline-block px-2.5 py-0.5 rounded bg-rose-500/20 text-rose-300 text-xs font-bold">${data.badge}</span>
+                <h3 class="text-base sm:text-lg font-bold text-white mt-1.5">${data.title}</h3>
+                <p class="text-xs sm:text-sm text-slate-200 mt-2 leading-relaxed">${data.text}</p>
+            `;
+
+            document.getElementById('hotspot-counter').textContent = `${state.hotspotsVisited.size} / 4 analysiert`;
+        }
+
+        // Etappe 1: Quiz-Auswertung
+        function answerStage1Quiz(btnEl, isCorrect) {
+            const fb = document.getElementById('quiz-stage1-feedback');
+            fb.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-900', 'border-emerald-200', 'bg-rose-50', 'text-rose-900', 'border-rose-200');
+            fb.classList.add('border');
+
+            if (isCorrect) {
+                fb.classList.add('bg-emerald-50', 'text-emerald-900', 'border-emerald-200');
+                fb.innerHTML = "<strong>✓ Richtig analysiert!</strong> Adam Smith erklärt den anfänglichen Markt-Erfolg durch Eigennutz, doch ohne moralische und gesetzliche Leitplanken führt der ungezügelte Kapitalismus zu den von Karl Marx beschriebenen Krisen (Entfremdung, Waren- und Geldfetischismus).";
+            } else {
+                fb.classList.add('bg-rose-50', 'text-rose-900', 'border-rose-200');
+                fb.innerHTML = "<strong>✗ Nicht ganz:</strong> Auch Adam Smith setzt einen fairen Rechtsrahmen voraus, und Karl Marx kritisiert den Geldfetischismus scharf. Prüfen Sie Antwort B noch einmal.";
+            }
+        }
+
+        // Etappe 2: Ultimatum-Spiel Variante wählen
+        function selectUltimatumVariant(index) {
+            state.ultimatum.currentVariant = index;
+            const v = ultimatumVariants[index];
+
+            document.querySelectorAll('.u-var-btn').forEach((btn, idx) => {
+                if (idx === index) {
+                    btn.classList.remove('border-slate-200', 'bg-white');
+                    btn.classList.add('border-indigo-600', 'bg-indigo-50');
+                } else {
+                    btn.classList.add('border-slate-200', 'bg-white');
+                    btn.classList.remove('border-indigo-600', 'bg-indigo-50');
+                }
+            });
+
+            document.getElementById('u-scenario-title').textContent = v.title;
+            document.getElementById('u-scenario-desc').textContent = v.desc;
+            document.getElementById('u-result-box').classList.add('hidden');
+
+            const badge = document.getElementById('u-played-badge');
+            if (state.ultimatum.playedVariants.has(index)) {
+                badge.textContent = "✓ Bereits gespielt";
+                badge.className = "px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold";
+            } else {
+                badge.textContent = "Noch nicht gespielt";
+                badge.className = "px-3 py-1 rounded-full bg-slate-200 text-slate-700 text-xs font-semibold";
+            }
+        }
+
+        function updateUltimatumSlider(val) {
+            const offerB = parseInt(val, 10);
+            const shareA = 1000 - offerB;
+            state.ultimatum.offerB = offerB;
+
+            document.getElementById('u-share-a').textContent = `${shareA} €`;
+            document.getElementById('u-share-b').textContent = `${offerB} €`;
+            document.getElementById('u-bar-a').style.width = `${(shareA / 1000) * 100}%`;
+            document.getElementById('u-bar-b').style.width = `${(offerB / 1000) * 100}%`;
+        }
+
+        function submitUltimatumOffer() {
+            const idx = state.ultimatum.currentVariant;
+            const v = ultimatumVariants[idx];
+            const offerB = state.ultimatum.offerB;
+            const shareA = 1000 - offerB;
+            const accepted = offerB >= v.minAccept;
+
+            state.ultimatum.playedVariants.add(idx);
+            document.getElementById('u-variants-count').textContent = `${state.ultimatum.playedVariants.size} / 4`;
+            const badge = document.getElementById('u-played-badge');
+            badge.textContent = "✓ Gespielt";
+            badge.className = "px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold";
+
+            // Kennzahlen-Effekt einmalig pro Variante anwenden
+            if (!state.ultimatum.bonusApplied.has(idx)) {
+                state.ultimatum.bonusApplied.add(idx);
+                if (accepted && offerB >= 400) {
+                    state.metrics.kurier += 5;
+                    state.metrics.markt += 3;
+                } else if (accepted && offerB < 250) {
+                    state.metrics.liq += 3;
+                    state.metrics.kurier -= 4;
+                } else if (!accepted) {
+                    state.metrics.liq -= 3;
+                    state.metrics.kurier -= 5;
+                }
+                updateDashboard();
+            }
+
+            const resBox = document.getElementById('u-result-box');
+            resBox.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-300', 'bg-rose-50', 'border-rose-300');
+
+            if (accepted) {
+                resBox.classList.add('bg-emerald-50', 'border-emerald-300');
+                resBox.innerHTML = `
+                    <div class="flex items-center gap-2 text-emerald-900 font-bold text-base mb-1">
+                        <span>✅ Angebot angenommen!</span>
+                        <span class="text-xs px-2 py-0.5 rounded bg-emerald-200 text-emerald-900">Auszahlung: ${shareA} € an A / ${offerB} € an B</span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-emerald-950 leading-relaxed">${v.explainAccept}</p>
+                `;
+            } else {
+                resBox.classList.add('bg-rose-50', 'border-rose-300');
+                resBox.innerHTML = `
+                    <div class="flex items-center gap-2 text-rose-900 font-bold text-base mb-1">
+                        <span>❌ Angebot abgelehnt!</span>
+                        <span class="text-xs px-2 py-0.5 rounded bg-rose-200 text-rose-900">Auszahlung: 0 € an A / 0 € an B (Prämie verfallen)</span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-rose-950 leading-relaxed">${v.explainReject}</p>
+                `;
+            }
+        }
+
+        // Etappe 3: Vorbilder ein-/ausblenden
+        function toggleInspiration() {
+            const panel = document.getElementById('inspiration-panel');
+            panel.classList.toggle('hidden');
+        }
+
+        // Etappe 3: CSR-Option auswählen und Kennzahlen neu berechnen
+        function setCsrOption(category, level, btnEl) {
+            state.csr[category] = level;
+
+            // Button-Highlight aktualisieren
+            document.querySelectorAll(`.csr-btn-${category}`).forEach(btn => {
+                btn.classList.remove('border-emerald-600', 'bg-emerald-50', 'border-amber-500', 'bg-amber-50', 'border-rose-500', 'bg-rose-50', 'ring-2', 'ring-emerald-500/20');
+                btn.classList.add('border-slate-200');
+            });
+
+            btnEl.classList.remove('border-slate-200');
+            if (level === 'csr') {
+                btnEl.classList.add('border-emerald-600', 'bg-emerald-50', 'ring-2', 'ring-emerald-500/20');
+            } else if (level === 'mid') {
+                btnEl.classList.add('border-amber-500', 'bg-amber-50');
+            } else {
+                btnEl.classList.add('border-rose-500', 'bg-rose-50');
+            }
+
+            recalculateAllMetrics();
+            updateCodexPreview();
+        }
+
+        // Berechnet die Kennzahlen aus Ausgangsbasis + CSR + Dilemmas + Ultimatum
+        function recalculateAllMetrics() {
+            // Startwerte nach Kollaps
+            let liq = 45;
+            let kurier = 15;
+            let markt = 15;
+            let umwelt = 20;
+
+            // CSR-Entscheidungen addieren
+            Object.keys(state.csr).forEach(cat => {
+                const chosen = state.csr[cat];
+                if (chosen && csrCatalog[cat][chosen]) {
+                    const d = csrCatalog[cat][chosen].delta;
+                    liq += d.liq;
+                    kurier += d.kurier;
+                    markt += d.markt;
+                    umwelt += d.umwelt;
+                }
+            });
+
+            // Dilemma-Entscheidungen addieren
+            if (state.dilemmas[1] === 'good') { kurier += 8; markt += 6; liq -= 2; }
+            if (state.dilemmas[1] === 'bad')  { kurier -= 12; markt -= 6; liq += 5; }
+
+            if (state.dilemmas[2] === 'good') { markt += 10; liq += 6; kurier += 4; }
+            if (state.dilemmas[2] === 'bad')  { kurier -= 12; markt -= 10; liq += 4; }
+
+            if (state.dilemmas[3] === 'good') { kurier += 10; markt += 4; }
+            if (state.dilemmas[3] === 'bad')  { kurier -= 8; }
+
+            // Bonus für faire Ultimatum-Runden
+            if (state.ultimatum.playedVariants.size >= 2) {
+                kurier += 4;
+                markt += 4;
+            }
+
+            state.metrics = { liq, kurier, markt, umwelt };
+            updateDashboard();
+        }
+
+        // Aktualisiert die Live-Vorschau des Ethikkodex
+        function updateCodexPreview() {
+            const categories = ['pay', 'privacy', 'market', 'community', 'env'];
+            let selectedCount = 0;
+
+            categories.forEach(cat => {
+                const level = state.csr[cat];
+                const itemEl = document.getElementById(`codex-item-${cat}`);
+                if (level) {
+                    selectedCount++;
+                    const entry = csrCatalog[cat][level];
+                    itemEl.textContent = entry.label;
+                    itemEl.classList.remove('bg-slate-50', 'border-dashed', 'border-slate-300', 'text-slate-400', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-950', 'bg-rose-50', 'border-rose-200', 'text-rose-950');
+                    if (level === 'csr') {
+                        itemEl.classList.add('bg-emerald-50', 'border-solid', 'border-emerald-300', 'text-emerald-950', 'font-medium');
+                    } else if (level === 'mid') {
+                        itemEl.classList.add('bg-amber-50', 'border-solid', 'border-amber-200', 'text-slate-800');
+                    } else {
+                        itemEl.classList.add('bg-rose-50', 'border-solid', 'border-rose-200', 'text-rose-950');
+                    }
+                }
+            });
+
+            document.getElementById('codex-progress').textContent = `${selectedCount} / 5 Regeln`;
+        }
+
+        // Etappe 4: Ethische Zielkonflikte lösen
+        function resolveDilemma(num, choice, btnEl) {
+            state.dilemmas[num] = choice;
+
+            document.querySelectorAll(`.dilemma-${num}-btn`).forEach(btn => {
+                btn.classList.remove('border-emerald-600', 'bg-emerald-50', 'border-rose-500', 'bg-rose-50');
+                btn.classList.add('border-slate-200', 'bg-white');
+            });
+
+            btnEl.classList.remove('border-slate-200', 'bg-white');
+            const fb = document.getElementById(`dilemma-${num}-fb`);
+            fb.classList.remove('hidden', 'bg-emerald-100', 'text-emerald-950', 'bg-rose-100', 'text-rose-950');
+
+            const feedbacks = {
+                1: {
+                    good: "✓ Starke Entscheidung: Sie stellen Gesundheit und Arbeitsschutz (Stakeholder-Interesse) über kurzfristige Tempo-Versprechen. Glaubwürdigkeit schlägt ruinösen Verdrängungswettbewerb.",
+                    bad: "✗ Rückfall in alte Muster: Ein 10-Minuten-Zwang erzeugt wieder gefährlichen Stress im Straßenverkehr und Entfremdung."
+                },
+                2: {
+                    good: "✓ Ökonomisch und ethisch klug: Durch Preistransparenz überwinden Sie den Warenfetischismus – Kundinnen und Kunden sehen, dass ihr Beitrag faire Arbeit ermöglicht.",
+                    bad: "✗ Vertrauensbruch: Heimliche Kürzungen widersprechen Ihrem Ethikkodex und führen sofort zu neuen Whistleblower-Skandalen."
+                },
+                3: {
+                    good: "✓ Marx wäre zufrieden: Durch echte Mitbestimmung (Betriebsrat) und kollegiale Team-Strukturen wird Arbeit wieder selbstbestimmt und solidarisch statt entfremdet.",
+                    bad: "✗ Zu kurz gegriffen: Geld allein überwindet nicht die Entfremdung, wenn Menschen weiterhin ohne Mitsprache wie Zahnräder gesteuert werden."
+                }
+            };
+
+            if (choice === 'good') {
+                btnEl.classList.add('border-emerald-600', 'bg-emerald-50');
+                fb.classList.add('bg-emerald-100', 'text-emerald-950');
+                fb.textContent = feedbacks[num].good;
+            } else {
+                btnEl.classList.add('border-rose-500', 'bg-rose-50');
+                fb.classList.add('bg-rose-100', 'text-rose-950');
+                fb.textContent = feedbacks[num].bad;
+            }
+
+            recalculateAllMetrics();
+        }
+
+        // Etappe 4: Finalen Sanierungsbericht & Zertifikat generieren
+        function generateFinalReport() {
+            const reportCard = document.getElementById('final-report-card');
+            reportCard.classList.remove('hidden');
+
+            const { liq, kurier, markt, umwelt } = state.metrics;
+            document.getElementById('rep-liq').textContent = `${liq} %`;
+            document.getElementById('rep-kurier').textContent = `${kurier} %`;
+            document.getElementById('rep-markt').textContent = `${markt} %`;
+            document.getElementById('rep-umwelt').textContent = `${umwelt} %`;
+
+            const ethikAvg = Math.round((kurier + markt + umwelt) / 3);
+            const badgeEl = document.getElementById('final-badge');
+            const titleEl = document.getElementById('final-title');
+            const sumEl = document.getElementById('final-summary');
+
+            if (liq >= 20 && ethikAvg >= 65) {
+                badgeEl.className = "inline-block px-4 py-1.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold uppercase tracking-wider mb-3";
+                badgeEl.textContent = "🏆 Auszeichnung: Vorbildliche CSR-Sanierung";
+                titleEl.textContent = "Die „FastDrop 2.0 AG“ ist erfolgreich neu aufgestellt!";
+                sumEl.textContent = `Hervorragende Arbeit! Mit einer soliden Liquidität von ${liq} % und einem Ethik-Durchschnitt von ${ethikAvg} % haben Sie bewiesen, dass wirtschaftliche Tragfähigkeit und gesellschaftliche Verantwortung im Sinne des Stakeholder-Ansatzes und der Augsburger Fuggerei vereinbar sind.`;
+            } else if (liq < 20) {
+                badgeEl.className = "inline-block px-4 py-1.5 rounded-full bg-rose-100 text-rose-800 text-xs font-extrabold uppercase tracking-wider mb-3";
+                badgeEl.textContent = "⚠️ Kritische Warnung: Liquiditätsengpass";
+                titleEl.textContent = "Ethisch ambitioniert, aber finanziell gefährdet!";
+                sumEl.textContent = `Ihre ethischen Ziele sind lobenswert, jedoch liegt die Liquidität bei nur ${liq} %. Auch ein verantwortungsvolles Unternehmen muss wirtschaftlich tragfähig bleiben, um Arbeitsplätze dauerhaft zu sichern. Prüfen Sie Ihre Preiskalkulation in Etappe 4!`;
+            } else if (ethikAvg < 45) {
+                badgeEl.className = "inline-block px-4 py-1.5 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold uppercase tracking-wider mb-3";
+                badgeEl.textContent = "⚠️ Rückfall in den Shareholder-Kapitalismus";
+                titleEl.textContent = "Hohe Gewinne – aber die alten Skandale drohen erneut!";
+                sumEl.textContent = `Ihre Liquidität (${liq} %) ist hoch, aber Ihr Ethik-Wert (${ethikAvg} %) zeigt, dass Kuriere, Umwelt oder Transparenz weiterhin zu kurz kommen. Ohne echten Kurswechsel drohen erneute Streiks und Vertrauensverlust.`;
+            } else {
+                badgeEl.className = "inline-block px-4 py-1.5 rounded-full bg-sky-100 text-sky-800 text-xs font-extrabold uppercase tracking-wider mb-3";
+                badgeEl.textContent = "👍 Solider Sanierungskompromiss";
+                titleEl.textContent = "Die „FastDrop 2.0 AG“ ist auf einem guten Weg!";
+                sumEl.textContent = `Sie haben einen ausgewogenen Mittelweg zwischen Wirtschaftlichkeit (${liq} %) und CSR-Standards (${ethikAvg} %) gefunden. In einzelnen Handlungsfeldern lässt sich der Ethikkodex noch konsequenter ausbauen.`;
+            }
+
+            // Ethikkodex-Liste befüllen
+            const listEl = document.getElementById('final-codex-list');
+            listEl.innerHTML = "";
+            const categories = ['pay', 'privacy', 'market', 'community', 'env'];
+            categories.forEach(cat => {
+                const level = state.csr[cat];
+                const li = document.createElement('li');
+                li.className = "p-3 rounded-xl bg-slate-800 border border-slate-700";
+                if (level) {
+                    li.textContent = csrCatalog[cat][level].label;
+                } else {
+                    li.textContent = `⚠️ Für den Bereich "${cat}" wurde in Etappe 3 noch keine Regel beschlossen.`;
+                }
+                listEl.appendChild(li);
+            });
+
+            reportCard.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Ethikkodex in Zwischenablage kopieren (kompatibel mit iFrames)
+        function copyCodexToClipboard() {
+            const categories = ['pay', 'privacy', 'market', 'community', 'env'];
+            const lines = ["VERBINDLICHER ETHIKKODEX DER FASTDROP 2.0 AG", "-------------------------------------------"];
+            categories.forEach(cat => {
+                const level = state.csr[cat];
+                if (level) {
+                    lines.push(csrCatalog[cat][level].label);
+                }
+            });
+            const text = lines.join("\n");
+
+            const tempArea = document.createElement("textarea");
+            tempArea.value = text;
+            document.body.appendChild(tempArea);
+            tempArea.select();
+            document.execCommand("copy");
+            document.body.removeChild(tempArea);
+
+            const fb = document.getElementById('copy-feedback');
+            fb.classList.remove('hidden');
+            setTimeout(() => fb.classList.add('hidden'), 3000);
+        }
+
+        // Theorie-Lexikon Modal öffnen/schließen
+        function toggleLexikonModal() {
+            document.getElementById('lexikon-modal').classList.toggle('hidden');
+        }
+
+        // Simulation zurücksetzen
+        function resetSimulation() {
+            state.metrics = { liq: 45, kurier: 15, markt: 15, umwelt: 20 };
+            state.hotspotsVisited.clear();
+            state.ultimatum.playedVariants.clear();
+            state.ultimatum.bonusApplied.clear();
+            state.csr = { pay: null, privacy: null, market: null, community: null, env: null };
+            state.dilemmas = { 1: null, 2: null, 3: null };
+
+            updateDashboard();
+            updateCodexPreview();
+            document.getElementById('final-report-card').classList.add('hidden');
+            switchStage(1);
+        }
+
+        // Initialisierung beim Laden
+        window.onload = function() {
+            updateDashboard();
+        };
+    </script>
+</body>
+</html>
